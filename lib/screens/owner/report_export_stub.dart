@@ -1,0 +1,1 @@
+Future<void> downloadReportBytes(List<int> bytes, String fileName, String mimeType) async {}

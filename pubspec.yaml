@@ -1,0 +1,28 @@
+name: toko_barokah
+description: Aplikasi Kasir & POS Toko Barokah (Web & Android)
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  image_picker: ^1.2.2
+  excel: ^4.0.6
+  csv: ^6.0.0
+  file_saver: ^0.3.1
+  supabase_flutter: ^2.10.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logo.png
+    - assets/images/splash-bg.jpg
