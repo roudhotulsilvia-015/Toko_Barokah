@@ -88,27 +88,53 @@ class _StokBarangScreenState extends State<StokBarangScreen> {
             actions: [
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
               ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   final hargaValue = int.tryParse(harga.text.trim()) ?? 0;
                   final stokValue = int.tryParse(stok.text.trim()) ?? 0;
                   if (nama.text.trim().isEmpty || hargaValue <= 0) {
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nama dan harga wajib diisi')));
                     return;
                   }
-                  setState(() {
+
+                  try {
                     if (barang == null) {
-                      final baru = Barang(id: DateTime.now().millisecondsSinceEpoch.toString(), kode: kode.text.trim(), nama: nama.text.trim(), harga: hargaValue, stok: stokValue, fotoUrl: imageUrl);
-                      AppStore.daftarBarang.add(baru);
-                      SupabaseStore.tambahAtauEditBarang(baru);
+                      final baru = Barang(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        kode: kode.text.trim(),
+                        nama: nama.text.trim(),
+                        harga: hargaValue,
+                        stok: stokValue,
+                        fotoUrl: imageUrl,
+                      );
+                      await SupabaseStore.tambahAtauEditBarang(baru);
+                      if (!context.mounted) return;
+                      setState(() {
+                        AppStore.daftarBarang.add(baru);
+                        AppStore.notifyBarangChanged();
+                      });
                     } else {
                       final index = AppStore.daftarBarang.indexOf(barang);
-                      final diperbarui = barang.copyWith(nama: nama.text.trim(), harga: hargaValue, stok: stokValue, fotoUrl: imageUrl);
-                      AppStore.daftarBarang[index] = diperbarui;
-                      SupabaseStore.tambahAtauEditBarang(diperbarui);
+                      final diperbarui = barang.copyWith(
+                        nama: nama.text.trim(),
+                        harga: hargaValue,
+                        stok: stokValue,
+                        fotoUrl: imageUrl,
+                      );
+                      await SupabaseStore.tambahAtauEditBarang(diperbarui);
+                      if (!context.mounted) return;
+                      setState(() {
+                        AppStore.daftarBarang[index] = diperbarui;
+                        AppStore.notifyBarangChanged();
+                      });
                     }
-                    AppStore.notifyBarangChanged();
-                  });
-                  Navigator.pop(context);
+                    await AppStore.muatDataSupabase();
+                    if (context.mounted) Navigator.pop(context);
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Gagal menyimpan barang: $e')),
+                    );
+                  }
                 },
                 child: const Text('Simpan'),
               ),
@@ -126,11 +152,15 @@ class _StokBarangScreenState extends State<StokBarangScreen> {
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')), ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus'))],
     )) ?? false;
     if (confirm) {
-      setState(() {
-        AppStore.daftarBarang.remove(barang);
-        AppStore.notifyBarangChanged();
-        SupabaseStore.hapusBarang(barang.id);
-      });
+      try {
+        await SupabaseStore.hapusBarang(barang.id);
+        await AppStore.muatDataSupabase();
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menghapus barang: $e')),
+        );
+      }
     }
   }
 
