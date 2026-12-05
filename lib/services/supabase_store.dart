@@ -55,14 +55,18 @@ class SupabaseStore {
         .order('tanggal', ascending: false);
 
     AppStoreCache.transaksi.clear();
+    final seenIds = <String>{};
     for (final row in rows) {
+      final id = row['id'].toString();
+      if (!seenIds.add(id)) continue;
+
       final itemRows = await client
           .from('item_transaksi')
           .select()
-          .eq('transaksi_id', row['id'].toString());
+          .eq('transaksi_id', id);
 
       AppStoreCache.transaksi.add(Transaksi(
-        id: row['id'].toString(),
+        id: id,
         tanggal: DateTime.parse(row['tanggal'].toString()).toLocal(),
         metodeBayar: row['metode_bayar'].toString(),
         total: (row['total'] as num).toInt(),
@@ -107,7 +111,7 @@ class SupabaseStore {
   }
 
   static Future<void> simpanTransaksi(Transaksi transaksi) async {
-    await client.from('transaksi').insert({
+    await client.from('transaksi').upsert({
       'id': transaksi.id,
       'tanggal': transaksi.tanggal.toUtc().toIso8601String(),
       'metode_bayar': transaksi.metodeBayar,
@@ -116,6 +120,11 @@ class SupabaseStore {
       'kembalian': transaksi.kembalian,
       'kasir': transaksi.kasir,
     });
+
+    await client
+        .from('item_transaksi')
+        .delete()
+        .eq('transaksi_id', transaksi.id);
 
     await client.from('item_transaksi').insert(
       transaksi.items.map((item) => {

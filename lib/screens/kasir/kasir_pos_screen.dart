@@ -318,15 +318,17 @@ class _KasirPosScreenState extends State<KasirPosScreen> {
           setState(() {
             for (final item in _keranjang) {
               item.barang.stok -= item.jumlah;
+              SupabaseStore.tambahAtauEditBarang(item.barang);
             }
             _keranjang.clear();
           });
           AppStore.notifyBarangChanged();
-          AppStore.riwayatTransaksi.insert(0, transaksi);
-          SupabaseStore.simpanTransaksi(transaksi);
-          for (final item in _keranjang) {
-            SupabaseStore.tambahAtauEditBarang(item.barang);
+          final indexLama = AppStore.riwayatTransaksi
+              .indexWhere((trx) => trx.id == transaksi.id);
+          if (indexLama == -1) {
+            AppStore.riwayatTransaksi.insert(0, transaksi);
           }
+          SupabaseStore.simpanTransaksi(transaksi);
           AppStore.notifyTransaksiChanged();
           Navigator.push(
             context,
@@ -837,6 +839,7 @@ class _DialogPembayaranState extends State<_DialogPembayaran> {
   final _bayarController = TextEditingController();
   Map<int, int> _pecahanKembalian = {};
   int _kembalianTotal = 0;
+  bool _sedangMemproses = false;
 
   @override
   void dispose() {
@@ -856,6 +859,8 @@ class _DialogPembayaranState extends State<_DialogPembayaran> {
   }
 
   void _prosesPembayaran() {
+    if (_sedangMemproses) return;
+
     if (_metodeBayar == 'Tunai') {
       final bayar = int.tryParse(
               _bayarController.text.replaceAll(RegExp(r'[^0-9]'), '')) ??
@@ -866,13 +871,15 @@ class _DialogPembayaranState extends State<_DialogPembayaran> {
         );
         return;
       }
-    } else if (_metodeBayar == 'Non-Tunai' && !_pembayaranDiverifikasi) {
+    } else if (!_pembayaranDiverifikasi) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text('Centang setelah pembayaran dipastikan diterima')),
       );
       return;
     }
+
+    setState(() => _sedangMemproses = true);
     widget.onSelesaiTransaksi(
       _metodeBayar == 'Tunai' ? 'Tunai' : 'Non-Tunai ($_jenisNonTunai)',
       int.tryParse(_bayarController.text.replaceAll(RegExp(r'[^0-9]'), '')) ??
@@ -1085,7 +1092,9 @@ class _DialogPembayaranState extends State<_DialogPembayaran> {
                 Expanded(
                   flex: 2,
                   child: ElevatedButton(
-                    onPressed: canFinish ? _prosesPembayaran : null,
+                    onPressed: canFinish && !_sedangMemproses
+                        ? _prosesPembayaran
+                        : null,
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(0, 50),
                       shape: RoundedRectangleBorder(
