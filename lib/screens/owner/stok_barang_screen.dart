@@ -24,8 +24,20 @@ class _StokBarangScreenState extends State<StokBarangScreen> {
     return 'Rp $text';
   }
 
+  String _generateKodeBarang() {
+    var nomorTerbesar = 0;
+    for (final barang in AppStore.daftarBarang) {
+      final match = RegExp(r'(\d+$)').firstMatch(barang.kode.trim());
+      if (match != null) {
+        final nomor = int.tryParse(match.group(1) ?? '') ?? 0;
+        if (nomor > nomorTerbesar) nomorTerbesar = nomor;
+      }
+    }
+    return 'BRG${(nomorTerbesar + 1).toString().padLeft(3, '0')}';
+  }
+
   Future<void> _showBarangDialog({Barang? barang}) async {
-    final kode = TextEditingController(text: barang?.kode ?? 'BRG${(AppStore.daftarBarang.length + 1).toString().padLeft(3, '0')}');
+    final kode = TextEditingController(text: barang?.kode ?? _generateKodeBarang());
     final nama = TextEditingController(text: barang?.nama ?? '');
     final harga = TextEditingController(text: barang?.harga.toString() ?? '');
     final stok = TextEditingController(text: barang?.stok.toString() ?? '');
