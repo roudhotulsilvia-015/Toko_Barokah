@@ -147,7 +147,9 @@ class _LaporanScreenState extends State<LaporanScreen> {
             ? transactions.where((trx) => trx.metodeBayar == 'Tunai').toList()
             : _filter == 'QRIS'
                 ? transactions.where((trx) => trx.metodeBayar.contains('QRIS')).toList()
-                : transactions;
+                : _filter == 'Transfer Bank'
+                    ? transactions.where((trx) => trx.metodeBayar.contains('Transfer Bank')).toList()
+                    : transactions;
 
     final now = DateTime.now();
     final daily = transactions.where((trx) => trx.tanggal.year == now.year && trx.tanggal.month == now.month && trx.tanggal.day == now.day).toList();
@@ -194,7 +196,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
             ]);
         }),
         const SizedBox(height: 18),
-        Wrap(spacing: 8, children: ['Semua', 'Tunai', 'QRIS'].map((filter) => ChoiceChip(
+        Wrap(spacing: 8, children: ['Semua', 'Tunai', 'QRIS', 'Transfer Bank'].map((filter) => ChoiceChip(
           label: Text(filter), selected: _filter == filter, onSelected: (_) => setState(() => _filter = filter),
         )).toList()),
         const SizedBox(height: 12),
